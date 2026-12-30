@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>حاسبة الميزانية الذكية</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 16px; }
+    input, button { padding: 8px; margin: 6px 0; }
+    .alert { color: #b00020; font-weight: bold; }
+    .ok { color: #1b5e20; font-weight: bold; }
+    ul { padding-right: 20px; }
+  </style>
+</head>
+<body>
+  <h2>حاسبة الميزانية الذكية (JavaScript)</h2>
+
+  <label>الميزانية الشهرية (MAD):</label><br />
+  <input type="number" id="budgetInput" value="3000" min="1" />
+
+  <hr />
+
+  <label>اسم المصروف:</label>
+  <input type="text" id="titleInput" placeholder="مثال: نقل أو قهوة" />
+  <label>المبلغ:</label>
+  <input type="number" id="amountInput" placeholder="120" min="0.01" step="0.01" />
+  <button id="addBtn">إضافة</button>
+
+  <h3>الملخص</h3>
+  <p>إجمالي المصاريف: <span id="totalSpan">0</span></p>
+  <p>المتبقي: <span id="remainingSpan">3000</span></p>
+  <p id="statusText" class="ok">ضمن الميزانية</p>
+
+  <h3>سجل العمليات</h3>
+  <ul id="list"></ul>
+
+  <script>
+    const expenses = [];
+
+    const budgetInput = document.getElementById("budgetInput");
+    const titleInput = document.getElementById("titleInput");
+    const amountInput = document.getElementById("amountInput");
+    const addBtn = document.getElementById("addBtn");
+    const totalSpan = document.getElementById("totalSpan");
+    const remainingSpan = document.getElementById("remainingSpan");
+    const statusText = document.getElementById("statusText");
+    const list = document.getElementById("list");
+
+    function render() {
+      const budget = Number(budgetInput.value) || 0;
+      const total = expenses.reduce((sum, item) => sum + item.amount, 0);
+      const remaining = budget - total;
+
+      totalSpan.textContent = total.toFixed(2);
+      remainingSpan.textContent = remaining.toFixed(2);
+
+      list.innerHTML = "";
+      expenses.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = `${item.title}: ${item.amount.toFixed(2)}`;
+        list.appendChild(li);
+      });
+
+      const ratio = budget > 0 ? total / budget : 0;
+      if (remaining < 0) {
+        statusText.textContent = "تحذير: تجاوزت الميزانية الشهرية!";
+        statusText.className = "alert";
+      } else if (ratio >= 0.8) {
+        statusText.textContent = "تنبيه: استهلكت 80% أو أكثر من الميزانية.";
+        statusText.className = "alert";
+      } else {
+        statusText.textContent = "ضمن الميزانية";
+        statusText.className = "ok";
+      }
+    }
+
+    addBtn.addEventListener("click", () => {
+      const title = titleInput.value.trim();
+      const amount = Number(amountInput.value);
+
+      if (!title || !amount || amount <= 0) {
+        alert("أدخل اسماً صحيحاً ومبلغاً أكبر من صفر.");
+        return;
+      }
+
+      expenses.push({ title, amount });
+      titleInput.value = "";
+      amountInput.value = "";
+      render();
+    });
+
+    budgetInput.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>
