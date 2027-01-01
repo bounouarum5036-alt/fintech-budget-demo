@@ -1,94 +1,391 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <title>حاسبة الميزانية الذكية</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Calculateur de Budget & Étude</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 16px; }
-    input, button { padding: 8px; margin: 6px 0; }
-    .alert { color: #b00020; font-weight: bold; }
-    .ok { color: #1b5e20; font-weight: bold; }
-    ul { padding-right: 20px; }
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1f2937;
+      --border: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #1e3a8a 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.5rem; letter-spacing: -0.3px; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .badge-top {
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .kpi span { display: block; color: var(--muted); font-size: 0.8rem; margin-bottom: 6px; }
+    .kpi strong { font-size: 1.25rem; }
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 820px) { .grid-main { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .panel h2 { font-size: 1.05rem; margin-bottom: 14px; color: #e5e7eb; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .row-3 { display: grid; grid-template-columns: 1.5fr 1fr 0.8fr; gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 560px) { .row, .row-3 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--primary); }
+    .btn-del { background: rgba(239, 68, 68, 0.15); color: #fca5a5; padding: 5px 10px; font-size: 0.78rem; }
+    .progress-wrap { margin-top: 12px; }
+    .progress-bar { height: 10px; background: var(--card); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--ok); transition: width 0.3s, background 0.3s; }
+    .status-text { font-size: 0.85rem; margin-top: 6px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .exp-list { list-style: none; max-height: 240px; overflow-y: auto; margin-top: 12px; }
+    .exp-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .tag {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      margin-left: 6px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .msg { color: var(--ok); font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 20px; }
   </style>
 </head>
 <body>
-  <h2>حاسبة الميزانية الذكية (JavaScript)</h2>
+  <div class="app">
+    <header>
+      <div>
+        <h1>FinTrack — Budget & Indicateurs</h1>
+        <p>Outil interactif d'analyse budgétaire (50/30/20, liquidité et dispersion)</p>
+      </div>
+      <div class="badge-top">Étude PFE • Anonyme</div>
+    </header>
 
-  <label>الميزانية الشهرية (MAD):</label><br />
-  <input type="number" id="budgetInput" value="3000" min="1" />
+    <div class="kpis">
+      <div class="kpi"><span>Total dépenses</span><strong id="total">0.00 MAD</strong></div>
+      <div class="kpi"><span>Reste disponible</span><strong id="remaining">3000.00 MAD</strong></div>
+      <div class="kpi"><span>Rythme / jour</span><strong id="burnRate">0.00 MAD</strong></div>
+      <div class="kpi"><span>Dispersion (CV)</span><strong id="cv">0%</strong></div>
+    </div>
 
-  <hr />
+    <div class="grid-main">
+      <div class="panel">
+        <h2>1. Paramètres & Ajout d'opération</h2>
+        <div class="row">
+          <div>
+            <label for="budget">Budget mensuel (MAD)</label>
+            <input id="budget" type="number" value="3000" min="1" oninput="saveAndRender()" />
+          </div>
+          <div>
+            <label for="daysLeft">Jours restants</label>
+            <input id="daysLeft" type="number" value="15" min="1" max="31" oninput="saveAndRender()" />
+          </div>
+        </div>
 
-  <label>اسم المصروف:</label>
-  <input type="text" id="titleInput" placeholder="مثال: نقل أو قهوة" />
-  <label>المبلغ:</label>
-  <input type="number" id="amountInput" placeholder="120" min="0.01" step="0.01" />
-  <button id="addBtn">إضافة</button>
+        <div class="row-3">
+          <div>
+            <label for="label">Libellé</label>
+            <input id="label" type="text" placeholder="Ex: Transport, Loyer..." />
+          </div>
+          <div>
+            <label for="category">Catégorie</label>
+            <select id="category">
+              <option value="Besoins">Besoins (50%)</option>
+              <option value="Envies">Envies (30%)</option>
+              <option value="Epargne">Épargne (20%)</option>
+            </select>
+          </div>
+          <div>
+            <label for="amount">Montant</label>
+            <input id="amount" type="number" placeholder="MAD" min="0.01" step="0.01" />
+          </div>
+        </div>
 
-  <h3>الملخص</h3>
-  <p>إجمالي المصاريف: <span id="totalSpan">0</span></p>
-  <p>المتبقي: <span id="remainingSpan">3000</span></p>
-  <p id="statusText" class="ok">ضمن الميزانية</p>
+        <button class="btn-primary" onclick="addExpense()">+ Ajouter l'opération</button>
 
-  <h3>سجل العمليات</h3>
-  <ul id="list"></ul>
+        <div class="progress-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+            <span>Consommation du budget</span>
+            <span id="pctLabel">0%</span>
+          </div>
+          <div class="progress-bar"><div id="progress" class="progress-fill"></div></div>
+          <div id="status" class="status-text" style="color:var(--ok);">Dans la limite</div>
+        </div>
+
+        <ul class="exp-list" id="list"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>2. Analyse 50/30/20 & Export</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Catégorie</th>
+              <th>Réel</th>
+              <th>Cible</th>
+              <th>Écart</th>
+            </tr>
+          </thead>
+          <tbody id="ruleBody"></tbody>
+        </table>
+
+        <div style="margin-top:16px;">
+          <label for="summaryBox">Résumé anonyme (JSON)</label>
+          <textarea id="summaryBox" rows="4" readonly></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn-ghost" onclick="copySummary()">Copier le résumé</button>
+          <button class="btn-ghost" onclick="exportCSV()">Télécharger CSV</button>
+          <button class="btn-ghost" onclick="loadDemo()">Démo</button>
+          <button class="btn-del" onclick="resetAll()">Tout effacer</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+
+    <footer>Aucune donnée personnelle n'est collectée • Sauvegarde locale dans votre navigateur</footer>
+  </div>
 
   <script>
-    const expenses = [];
+    const KEY = "fintrack_pfe_v2";
+    let state = { budget: 3000, daysLeft: 15, expenses: [] };
 
-    const budgetInput = document.getElementById("budgetInput");
-    const titleInput = document.getElementById("titleInput");
-    const amountInput = document.getElementById("amountInput");
-    const addBtn = document.getElementById("addBtn");
-    const totalSpan = document.getElementById("totalSpan");
-    const remainingSpan = document.getElementById("remainingSpan");
-    const statusText = document.getElementById("statusText");
-    const list = document.getElementById("list");
-
-    function render() {
-      const budget = Number(budgetInput.value) || 0;
-      const total = expenses.reduce((sum, item) => sum + item.amount, 0);
-      const remaining = budget - total;
-
-      totalSpan.textContent = total.toFixed(2);
-      remainingSpan.textContent = remaining.toFixed(2);
-
-      list.innerHTML = "";
-      expenses.forEach((item) => {
-        const li = document.createElement("li");
-        li.textContent = `${item.title}: ${item.amount.toFixed(2)}`;
-        list.appendChild(li);
-      });
-
-      const ratio = budget > 0 ? total / budget : 0;
-      if (remaining < 0) {
-        statusText.textContent = "تحذير: تجاوزت الميزانية الشهرية!";
-        statusText.className = "alert";
-      } else if (ratio >= 0.8) {
-        statusText.textContent = "تنبيه: استهلكت 80% أو أكثر من الميزانية.";
-        statusText.className = "alert";
-      } else {
-        statusText.textContent = "ضمن الميزانية";
-        statusText.className = "ok";
-      }
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (_) {}
+      document.getElementById("budget").value = state.budget;
+      document.getElementById("daysLeft").value = state.daysLeft;
     }
 
-    addBtn.addEventListener("click", () => {
-      const title = titleInput.value.trim();
-      const amount = Number(amountInput.value);
+    function saveAndRender() {
+      state.budget = parseFloat(document.getElementById("budget").value) || 0;
+      state.daysLeft = Math.max(1, parseInt(document.getElementById("daysLeft").value, 10) || 1);
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+      render();
+    }
 
-      if (!title || !amount || amount <= 0) {
-        alert("أدخل اسماً صحيحاً ومبلغاً أكبر من صفر.");
-        return;
+    function addExpense() {
+      const label = document.getElementById("label").value.trim();
+      const category = document.getElementById("category").value;
+      const amount = parseFloat(document.getElementById("amount").value);
+      if (!label || isNaN(amount) || amount <= 0) return;
+      state.expenses.push({ label, category, amount });
+      document.getElementById("label").value = "";
+      document.getElementById("amount").value = "";
+      saveAndRender();
+    }
+
+    function removeExpense(i) {
+      state.expenses.splice(i, 1);
+      saveAndRender();
+    }
+
+    function calcCV(vals) {
+      if (vals.length < 2) return 0;
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (mean === 0) return 0;
+      const variance = vals.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / vals.length;
+      return (Math.sqrt(variance) / mean) * 100;
+    }
+
+    function render() {
+      const b = state.budget;
+      const total = state.expenses.reduce((s, e) => s + e.amount, 0);
+      const rem = b - total;
+      const pct = b > 0 ? (total / b) * 100 : 0;
+      const burn = total / state.daysLeft;
+      const cv = calcCV(state.expenses.map(e => e.amount));
+
+      document.getElementById("total").textContent = `${total.toFixed(2)} MAD`;
+      document.getElementById("remaining").textContent = `${rem.toFixed(2)} MAD`;
+      document.getElementById("burnRate").textContent = `${burn.toFixed(2)} MAD`;
+      document.getElementById("cv").textContent = `${cv.toFixed(0)}%`;
+      document.getElementById("pctLabel").textContent = `${pct.toFixed(0)}%`;
+
+      const fill = document.getElementById("progress");
+      const status = document.getElementById("status");
+      fill.style.width = `${Math.min(pct, 100)}%`;
+
+      if (b > 0 && total > b) {
+        fill.style.background = "var(--danger)";
+        status.style.color = "var(--danger)";
+        status.textContent = "Budget dépassé";
+      } else if (b > 0 && pct >= 80) {
+        fill.style.background = "var(--warn)";
+        status.style.color = "var(--warn)";
+        status.textContent = "Attention : proche de la limite";
+      } else {
+        fill.style.background = "var(--ok)";
+        status.style.color = "var(--ok)";
+        status.textContent = "Dans la limite";
       }
 
-      expenses.push({ title, amount });
-      titleInput.value = "";
-      amountInput.value = "";
-      render();
-    });
+      const sums = { Besoins: 0, Envies: 0, Epargne: 0 };
+      state.expenses.forEach(e => { sums[e.category] = (sums[e.category] || 0) + e.amount; });
 
-    budgetInput.addEventListener("input", render);
+      const rules = [
+        { k: "Besoins", n: "Besoins", t: 50 },
+        { k: "Envies", n: "Envies", t: 30 },
+        { k: "Epargne", n: "Épargne", t: 20 }
+      ];
+      document.getElementById("ruleBody").innerHTML = rules.map(r => {
+        const real = b > 0 ? (sums[r.k] / b) * 100 : 0;
+        const diff = real - r.t;
+        return `<tr>
+          <td>${r.n}</td>
+          <td>${real.toFixed(1)}%</td>
+          <td>${r.t}%</td>
+          <td>${diff > 0 ? "+" : ""}${diff.toFixed(1)} pts</td>
+        </tr>`;
+      }).join("");
+
+      document.getElementById("list").innerHTML = state.expenses.map((e, i) => `
+        <li>
+          <span><strong>${e.label}</strong><span class="tag">${e.category}</span> — ${e.amount.toFixed(2)} MAD</span>
+          <button class="btn-del" onclick="removeExpense(${i})">Supprimer</button>
+        </li>
+      `).join("");
+
+      document.getElementById("summaryBox").value = JSON.stringify({
+        budget: b,
+        total: Number(total.toFixed(2)),
+        reste: Number(rem.toFixed(2)),
+        cvPct: Number(cv.toFixed(1)),
+        repartition: sums
+      });
+    }
+
+    function copySummary() {
+      const box = document.getElementById("summaryBox");
+      box.select();
+      navigator.clipboard?.writeText(box.value);
+      document.getElementById("msg").textContent = "Résumé copié.";
+    }
+
+    function exportCSV() {
+      const rows = [
+        ["budget", "categorie", "libelle", "montant"],
+        ...state.expenses.map(e => [state.budget, e.category, e.label, e.amount])
+      ];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "fintrack_budget.csv";
+      a.click();
+      document.getElementById("msg").textContent = "CSV téléchargé.";
+    }
+
+    function loadDemo() {
+      state.expenses = [
+        { label: "Loyer / Chambre", category: "Besoins", amount: 1200 },
+        { label: "Transport", category: "Besoins", amount: 300 },
+        { label: "Café & Sorties", category: "Envies", amount: 650 },
+        { label: "Épargne", category: "Epargne", amount: 450 }
+      ];
+      saveAndRender();
+      document.getElementById("msg").textContent = "Scénario démo chargé.";
+    }
+
+    function resetAll() {
+      state.expenses = [];
+      localStorage.removeItem(KEY);
+      saveAndRender();
+      document.getElementById("msg").textContent = "Réinitialisé.";
+    }
+
+    load();
     render();
   </script>
 </body>
